@@ -43,8 +43,7 @@ be merged.
 ## Reporting bugs / security issues
 
 - **Bugs** — open a GitHub issue with a minimal reproduction.
-- **Security issues** — please email the maintainer privately first instead
-  of opening a public issue.
+- **Security issues** — report them privately, see [SECURITY.md](SECURITY.md).
 
 ---
 
