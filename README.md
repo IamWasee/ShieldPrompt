@@ -1,5 +1,9 @@
 # ShieldPrompt
 
+[![tests](https://github.com/modelpath-dev/ShieldPrompt/actions/workflows/tests.yml/badge.svg)](https://github.com/modelpath-dev/ShieldPrompt/actions/workflows/tests.yml)
+[![pypi](https://img.shields.io/pypi/v/shieldprompt)](https://pypi.org/project/shieldprompt/)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 **Stop leaking personal data to LLMs.**
 
 <p align="center">
@@ -66,7 +70,10 @@ usage, the Python API, and troubleshooting.
 ## Contributing
 
 See **[CONTRIBUTING.md](CONTRIBUTING.md)**. All changes land through pull
-requests reviewed by the project owner.
+requests into `stage`, reviewed by the project owner. The
+[good first issues](https://github.com/modelpath-dev/ShieldPrompt/labels/good%20first%20issue)
+are a good place to start. Data it missed, or an integration you'd like, goes in
+[Discussions](https://github.com/modelpath-dev/ShieldPrompt/discussions).
 
 ## License
 
