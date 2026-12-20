@@ -9,6 +9,8 @@ class EntityType(str, Enum):
     PHONE_NUMBER = "PHONE_NUMBER"
     CREDIT_CARD = "CREDIT_CARD"
     SSN = "SSN"
+    PAN = "PAN"
+    AADHAAR = "AADHAAR"
     IP_ADDRESS = "IP_ADDRESS"
     IBAN = "IBAN"
     DATE_OF_BIRTH = "DATE_OF_BIRTH"
@@ -29,6 +31,8 @@ REGEX_ENTITIES = {
     EntityType.PHONE_NUMBER,
     EntityType.CREDIT_CARD,
     EntityType.SSN,
+    EntityType.PAN,
+    EntityType.AADHAAR,
     EntityType.IP_ADDRESS,
     EntityType.IBAN,
     EntityType.DATE_OF_BIRTH,
@@ -52,6 +56,8 @@ DEFAULT_ENTITIES = {
     EntityType.PHONE_NUMBER,
     EntityType.CREDIT_CARD,
     EntityType.SSN,
+    EntityType.PAN,
+    EntityType.AADHAAR,
     EntityType.IP_ADDRESS,
     EntityType.AWS_KEY,
     EntityType.API_KEY,

@@ -145,3 +145,42 @@ def test_entity_filtering():
     dets = detector.detect(text)
     assert len(dets) == 1
     assert dets[0].entity_type == EntityType.EMAIL_ADDRESS
+
+
+def test_pan_detection():
+    detector = RegexDetector(entities={EntityType.PAN})
+    text = "PAN: ABCDE1234F"
+    dets = detector.detect(text)
+    assert len(dets) == 1
+    assert dets[0].entity_type == EntityType.PAN
+    assert dets[0].value == "ABCDE1234F"
+
+
+def test_pan_no_match_on_short_or_lowercase():
+    detector = RegexDetector(entities={EntityType.PAN})
+    assert len(detector.detect("Code ABCD1234F here")) == 0
+    assert len(detector.detect("Code abcde1234f here")) == 0
+
+
+def test_aadhaar_detection():
+    detector = RegexDetector(entities={EntityType.AADHAAR})
+    # Synthetic number with a valid Verhoeff check digit.
+    text = "Aadhaar: 2345 6789 0124"
+    dets = detector.detect(text)
+    assert len(dets) == 1
+    assert dets[0].entity_type == EntityType.AADHAAR
+    assert dets[0].value == "2345 6789 0124"
+
+
+def test_aadhaar_detection_without_separators():
+    detector = RegexDetector(entities={EntityType.AADHAAR})
+    dets = detector.detect("Aadhaar: 234567890124")
+    assert len(dets) == 1
+    assert dets[0].value == "234567890124"
+
+
+def test_aadhaar_invalid_check_digit():
+    detector = RegexDetector(entities={EntityType.AADHAAR})
+    # Same digits with the check digit changed: not a valid Aadhaar.
+    assert len(detector.detect("Number: 2345 6789 0123")) == 0
+    assert len(detector.detect("Number: 234567890123")) == 0
