@@ -27,7 +27,7 @@ before text enters any model context; review masked output before sending.
 
 | What                | Check with          | If missing                                               |
 | ------------------- | ------------------- | -------------------------------------------------------- |
-| Python 3.9 or newer | `python3 --version` | Install from https://www.python.org/downloads            |
+| Python 3.9 to 3.14  | `python3 --version` | Install from https://www.python.org/downloads            |
 | Claude Code CLI     | `claude --version`  | Install from https://docs.claude.com/en/docs/claude-code |
 
 ### Step 1 — Install ShieldPrompt
