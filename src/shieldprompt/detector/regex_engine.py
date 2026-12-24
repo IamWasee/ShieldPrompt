@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import ipaddress
+import json
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -48,6 +50,17 @@ class Detection:
     start: int
     end: int
     score: float = 1.0
+
+
+def _jwt_check(token: str) -> bool:
+    """True if the first JWT part decodes (base64url) to a JSON object with an `alg` key."""
+    header = token.split(".", 1)[0]
+    try:
+        decoded = base64.urlsafe_b64decode(header + "=" * (-len(header) % 4))
+        parsed = json.loads(decoded)
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(parsed, dict) and "alg" in parsed
 
 
 # Ranges with addresses in use (IANA). `nums[1::2]`, `A::B` and `cafe::bad` also parse as
@@ -239,6 +252,15 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
             r")(?![A-Za-z0-9_-])"
         ),
         None,
+    ),
+    (
+        EntityType.JWT,
+        re.compile(
+            # `{` followed by a quote or a space is `ey` in base64, and `ew` before a line break.
+            # The signature is empty when alg is "none".
+            r"(?<![A-Za-z0-9_-])e[wy][A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*"
+        ),
+        _jwt_check,
     ),
     # Conservatively cover common numeric birth dates even without a label.
     (
