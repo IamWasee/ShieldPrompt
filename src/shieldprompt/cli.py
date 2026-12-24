@@ -128,6 +128,11 @@ def _build_parser(prog: str = "shieldprompt") -> argparse.ArgumentParser:
         help="When used with --file, overwrite the file with masked text",
     )
     mask_p.add_argument("--no-ner", action="store_true", help="Disable NER model")
+    mask_p.add_argument(
+        "--spacy-model",
+        default="en_core_web_sm",
+        help="spaCy model for names, companies and places (default: en_core_web_sm)",
+    )
 
     # --- unmask ---
     unmask_p = sub.add_parser(
@@ -154,6 +159,11 @@ def _build_parser(prog: str = "shieldprompt") -> argparse.ArgumentParser:
     inspect_p.add_argument(
         "--json", action="store_true",
         help="Print detections as JSON (entity type, start, end, score; no matched values)",
+    )
+    inspect_p.add_argument(
+        "--spacy-model",
+        default="en_core_web_sm",
+        help="spaCy model for names, companies and places (default: en_core_web_sm)",
     )
 
     # --- map ---
@@ -222,6 +232,7 @@ def _cmd_mask(args) -> None:
     shield = Shield(
         entities=entities,
         use_ner=not args.no_ner,
+        spacy_model=args.spacy_model,
         vault=vault,
     )
     masked = shield.mask(text)
@@ -261,7 +272,7 @@ def _cmd_inspect(args) -> None:
     from .entities import REGEX_ENTITIES
 
     entities = REGEX_ENTITIES if args.no_ner else None
-    detector = HybridDetector(entities=entities)
+    detector = HybridDetector(entities=entities, spacy_model=args.spacy_model)
     detections = detector.detect(text)
     if args.json:
         print(json.dumps(

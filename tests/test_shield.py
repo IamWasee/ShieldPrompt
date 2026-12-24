@@ -112,3 +112,62 @@ def test_private_key_block_roundtrip_keeps_line_breaks():
     assert "ZmFrZWZha2U=" not in masked
     assert "[PRIVATE_KEY_1]" in masked
     assert shield.unmask(masked) == text
+
+
+def test_spacy_model_reaches_detector(monkeypatch):
+    seen = {}
+
+    class FakeDetector:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+    monkeypatch.setattr("shieldprompt.shield.HybridDetector", FakeDetector)
+    Shield(vault=Vault(), spacy_model="en_core_web_md")
+    assert seen["spacy_model"] == "en_core_web_md"
+
+
+def test_spacy_model_defaults_to_small(monkeypatch):
+    seen = {}
+
+    class FakeDetector:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+    monkeypatch.setattr("shieldprompt.shield.HybridDetector", FakeDetector)
+    Shield(vault=Vault())
+    assert seen["spacy_model"] == "en_core_web_sm"
+
+
+def test_cli_spacy_model_reaches_shield(monkeypatch, capsys):
+    from shieldprompt import cli
+
+    seen = {}
+
+    class FakeShield:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+        def mask(self, text):
+            return text
+
+    monkeypatch.setattr(cli, "Shield", FakeShield)
+    cli.main(["mask", "hello", "--spacy-model", "en_core_web_md"])
+    assert seen["spacy_model"] == "en_core_web_md"
+
+
+def test_cli_spacy_model_reaches_inspect(monkeypatch, capsys):
+    from shieldprompt import cli
+    from shieldprompt.detector import hybrid
+
+    seen = {}
+
+    class FakeDetector:
+        def __init__(self, **kwargs):
+            seen.update(kwargs)
+
+        def detect(self, text):
+            return []
+
+    monkeypatch.setattr(hybrid, "HybridDetector", FakeDetector)
+    cli.main(["inspect", "hello", "--spacy-model", "en_core_web_md"])
+    assert seen["spacy_model"] == "en_core_web_md"
