@@ -104,7 +104,9 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
     (
         EntityType.EMAIL_ADDRESS,
         re.compile(
-            r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b"
+            # An address is at most 256 characters (RFC 5321). Without a limit, long text full of
+            # dots or dashes takes quadratic time.
+            r"\b[A-Za-z0-9._%+\-]{1,256}@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b"
         ),
         None,
     ),
