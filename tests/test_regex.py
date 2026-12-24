@@ -3,6 +3,8 @@
 import base64
 import json
 
+import pytest
+
 from shieldprompt.detector.regex_engine import RegexDetector
 from shieldprompt.entities import DEFAULT_ENTITIES, REGEX_ENTITIES, EntityType
 
@@ -125,6 +127,28 @@ def test_ipv6_ignores_lookalikes():
         "A::B or cafe::bad",
     ):
         assert detector.detect(text) == [], text
+
+
+@pytest.mark.parametrize("kind", ["RSA PRIVATE KEY", "EC PRIVATE KEY", "OPENSSH PRIVATE KEY", "PRIVATE KEY"])
+def test_private_key_block_is_detected(kind):
+    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
+    block = f"-----BEGIN {kind}-----\nZmFrZWZha2VmYWtl\nZmFrZWZha2U=\n-----END {kind}-----"
+    dets = detector.detect(f"before\n{block}\nafter")
+    assert [d.value for d in dets] == [block]
+
+
+def test_private_key_header_without_an_end():
+    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
+    block = "-----BEGIN PRIVATE KEY-----\nZmFrZQ==\n-----END PRIVATE KEY-----"
+    text = f"-----BEGIN PRIVATE KEY-----\nWhat goes here? Mine starts like this:\n{block}"
+    assert [d.value for d in detector.detect(text)] == [block]
+
+
+def test_public_key_and_certificate_are_left_alone():
+    detector = RegexDetector(entities={EntityType.PRIVATE_KEY})
+    for kind in ("PUBLIC KEY", "CERTIFICATE", "RSA PUBLIC KEY"):
+        text = f"-----BEGIN {kind}-----\nZmFrZQ==\n-----END {kind}-----"
+        assert detector.detect(text) == [], kind
 
 
 def test_url_detection():
