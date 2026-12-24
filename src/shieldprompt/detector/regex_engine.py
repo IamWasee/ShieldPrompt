@@ -151,6 +151,8 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
         EntityType.PHONE_NUMBER,
         re.compile(
             r"(?<!\d)"
+            # Plain digits between two hex letters are part of a hash or a wallet address.
+            r"(?!(?<=[A-Fa-f])[0-9]{10,11}[A-Fa-f])"
             r"(?:\+?1[\s\-.]?)?"
             r"(?:\(?\d{3}\)?[\s\-.]?)"
             r"\d{3}[\s\-.]?\d{4}"
