@@ -19,6 +19,7 @@ can be merged.
    python3 -m venv .venv
    source .venv/bin/activate
    pip install -e '.[dev]'
+   python -m spacy download en_core_web_sm   # optional, for the name detection test
    ```
 4. **Make your changes.** Add or update tests under `tests/` for anything
    user-visible. Keep changes focused — smaller PRs get reviewed faster.

@@ -1,5 +1,9 @@
 """Tests for the Shield engine (end-to-end mask/unmask)."""
 
+import importlib.util
+
+import pytest
+
 from shieldprompt import Shield, Vault
 from shieldprompt.entities import EntityType
 
@@ -79,3 +83,15 @@ def test_ip_and_url():
     assert "https://docs.example.com/api" not in masked
     unmasked = shield.unmask(masked)
     assert unmasked == text
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("en_core_web_sm") is None,
+    reason="needs python -m spacy download en_core_web_sm",
+)
+def test_names_with_the_real_model():
+    shield = _shield()
+    text = "Alice Johnson works at Microsoft in Seattle."
+    masked = shield.mask(text)
+    assert masked == "[PERSON_1] works at [ORGANIZATION_1] in [LOCATION_1]."
+    assert shield.unmask(masked) == text

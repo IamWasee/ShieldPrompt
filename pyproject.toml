@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "shieldprompt"
-version = "0.1.5"
+version = "0.1.6.dev0"
 description = "Privacy bridge for LLMs — mask PII before it leaves your machine."
 readme = "README.md"
 license = {text = "MIT"}
@@ -22,12 +22,18 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Security",
     "Topic :: Software Development :: Libraries",
 ]
 dependencies = [
     "presidio-analyzer>=2.2.0",
-    "spacy>=3.7.0,<3.8.0",
+    # spaCy 3.7 has no wheels for Python 3.13+ and only works with numpy 1.
+    # Newer 3.8 releases dropped Python 3.9 wheels.
+    "spacy>=3.7.0,<3.8.0; python_version < '3.10'",
+    "numpy<2; python_version < '3.10'",
+    "spacy>=3.8.0,<3.9.0; python_version >= '3.10'",
 ]
 
 [project.optional-dependencies]
