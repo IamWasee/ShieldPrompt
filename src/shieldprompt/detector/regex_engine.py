@@ -138,6 +138,16 @@ def _verhoeff_check(number: str) -> bool:
     return checksum == 0
 
 
+def _cpf_check(number: str) -> bool:
+    """Validate a Brazilian CPF using its two check digits."""
+    digits = [int(d) for d in number if d.isdigit()]
+    if len(digits) != 11 or len(set(digits)) == 1:
+        return False
+    first = sum(digits[i] * (10 - i) for i in range(9)) * 10 % 11 % 10
+    second = sum(digits[i] * (11 - i) for i in range(10)) * 10 % 11 % 10
+    return first == digits[9] and second == digits[10]
+
+
 # Patterns: (entity_type, compiled_regex, validator_func_or_None)
 _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
     (
@@ -203,6 +213,14 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
             r"\b[2-9]\d{3}[\s\-]?\d{4}[\s\-]?\d{4}\b"
         ),
         _verhoeff_check,
+    ),
+    (
+        EntityType.CPF,
+        re.compile(
+            # Written form only; eleven bare digits look like too many other numbers.
+            r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b"
+        ),
+        _cpf_check,
     ),
     (
         EntityType.UK_NI_NUMBER,

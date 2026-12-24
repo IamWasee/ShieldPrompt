@@ -390,6 +390,33 @@ def test_aadhaar_invalid_check_digit():
     assert len(detector.detect("Number: 234567890123")) == 0
 
 
+def test_cpf_detection():
+    detector = RegexDetector(entities={EntityType.CPF})
+    # Made-up number with valid check digits.
+    dets = detector.detect("CPF 529.982.247-25")
+    assert len(dets) == 1
+    assert dets[0].entity_type == EntityType.CPF
+    assert dets[0].value == "529.982.247-25"
+
+
+def test_cpf_invalid_check_digit():
+    detector = RegexDetector(entities={EntityType.CPF})
+    assert len(detector.detect("CPF 529.982.247-26")) == 0
+    # The last digit fits the wrong one before it.
+    assert len(detector.detect("CPF 529.982.247-33")) == 0
+
+
+def test_cpf_repeated_digits_rejected():
+    detector = RegexDetector(entities={EntityType.CPF})
+    # Passes the check-digit sums, but is not a real CPF.
+    assert len(detector.detect("CPF 111.111.111-11")) == 0
+
+
+def test_cpf_bare_digits_not_detected():
+    detector = RegexDetector(entities={EntityType.CPF})
+    assert len(detector.detect("Number: 52998224725")) == 0
+
+
 def test_uk_ni_number_detection():
     detector = RegexDetector(entities={EntityType.UK_NI_NUMBER})
     text = "NI number: AB123456C"

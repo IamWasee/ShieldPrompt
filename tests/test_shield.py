@@ -104,6 +104,14 @@ def test_jwt_is_masked_by_default():
     assert masked == "Authorization: Bearer [JWT_1]"
 
 
+def test_cpf_is_masked_by_default():
+    shield = _shield(use_ner=False)
+    text = "CPF 529.982.247-25"
+    masked = shield.mask(text)
+    assert masked == "CPF [CPF_1]"
+    assert shield.unmask(masked) == text
+
+
 def test_private_key_block_roundtrip_keeps_line_breaks():
     shield = _shield(use_ner=False)
     block = "-----BEGIN RSA PRIVATE KEY-----\nZmFrZWZha2U=\nZmFrZQ==\n-----END RSA PRIVATE KEY-----"
