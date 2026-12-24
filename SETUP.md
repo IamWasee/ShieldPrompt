@@ -157,6 +157,7 @@ retrace --file notes.txt --in-place                    # uses sidecar automatica
 
 # --- inspect what would be detected (no masking) ---
 shieldprompt inspect "Alice works at alice@acme.com"
+shieldprompt inspect --file notes.txt --json           # types and positions, not the values
 
 # --- dump a vault file for debugging ---
 shieldprompt map --vault my_vault.json
@@ -275,15 +276,17 @@ Each request gets its own vault, so data never leaks across users.
 **Masked by default, found by pattern:**
 
 - `EMAIL_ADDRESS`
-- `PHONE_NUMBER`
+- `PHONE_NUMBER` (US and Canada, other countries with a leading `+`)
 - `CREDIT_CARD` (Luhn-validated)
 - `SSN`
 - `PAN` (Indian income tax number)
 - `AADHAAR` (check digit validated)
 - `UK_NI_NUMBER`
-- `IP_ADDRESS`
+- `IP_ADDRESS` (IPv4 and IPv6)
 - `AWS_KEY`
 - `API_KEY` (OpenAI, GitHub, Stripe, Slack, Google, Hugging Face)
+- `JWT` (JSON Web Tokens)
+- `PRIVATE_KEY` (PEM blocks, from the BEGIN line to the END line)
 
 **Masked by default, found from context (Presidio + spaCy):**
 
