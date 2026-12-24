@@ -310,13 +310,13 @@ import threading     # For mutual exclusion locks
 
 ```python
 # This creates a "context variable" — like a thread-local variable but also works
-# with async/await. Each async task or thread gets its own vault automatically.
+# with async/await. Each thread has its own; a task starts with its parent's.
 _vault_var: contextvars.ContextVar[Optional["Vault"]] = contextvars.ContextVar(
     "shieldprompt_vault", default=None
 )
 ```
 
-**Why contextvars?** If you have 100 concurrent API requests in a FastAPI app, each needs its own vault so PII from request A doesn't leak into request B. `contextvars` ensures this automatically.
+**Why contextvars?** If you have 100 concurrent API requests in a FastAPI app, each needs its own vault so PII from request A doesn't leak into request B. The middleware and decorator create a new `Vault` for each call and set it here. A plain `Shield()` reuses the vault its context already has, so pass `vault=Vault()` per request.
 
 **Vault Class (Lines 15-63):**
 
@@ -1111,7 +1111,7 @@ Shield picks Regex or Hybrid detector based on what entity types you request. Yo
 
 ### 2. Context Variables (Vault Isolation)
 
-`contextvars.ContextVar` ensures each async task/thread gets its own vault. No PII leaks between concurrent requests.
+`contextvars.ContextVar` holds the current vault. The middleware and decorator set a new one for every request or call. A plain `Shield()` doesn't, so pass `vault=Vault()` to keep requests apart.
 
 ### 3. Idempotent Token Generation
 

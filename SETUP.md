@@ -27,22 +27,20 @@ before text enters any model context; review masked output before sending.
 
 | What                | Check with          | If missing                                               |
 | ------------------- | ------------------- | -------------------------------------------------------- |
-| Python 3.9 or newer | `python3 --version` | Install from https://www.python.org/downloads            |
+| Python 3.9 to 3.14  | `python3 --version` | Install from https://www.python.org/downloads            |
 | Claude Code CLI     | `claude --version`  | Install from https://docs.claude.com/en/docs/claude-code |
 
 ### Step 1 — Install ShieldPrompt
 
-<p align="center">
-  <a href="https://pypi.org/project/shieldprompt/">
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=26&duration=2500&pause=800&color=36BCF7&center=true&vCenter=true&width=520&height=60&lines=%24+pip+install+shieldprompt" alt="pip install shieldprompt" />
-  </a>
-</p>
-
 ```bash
-pip install shieldprompt
+pip install --upgrade git+https://github.com/modelpath-dev/ShieldPrompt
 ```
 
-Install the spaCy model explicitly before enabling contextual detection:
+This guide installs from GitHub because the version on PyPI (0.1.5) is older and
+needs pip and Python 3.12 or below.
+
+Then install the spaCy model that finds names, companies and places. Run this
+again after every upgrade, because the model has to match the spaCy version:
 
 ```bash
 python -m spacy download en_core_web_sm
@@ -117,20 +115,25 @@ Do not treat masked output as a guarantee that no personal data remains.
 ## 2. Install the package
 
 ```bash
-pip install shieldprompt
+pip install --upgrade git+https://github.com/modelpath-dev/ShieldPrompt
+python -m spacy download en_core_web_sm
 ```
 
 Optional extras (install only if you need them):
 
 
-| Extra     | Command                               | What it adds                                                       |
-| --------- | ------------------------------------- | ------------------------------------------------------------------ |
-| `ner`     | `pip install "shieldprompt[ner]"`     | HuggingFace transformer NER as a fallback/alternative to Presidio. |
-| `fastapi` | `pip install "shieldprompt[fastapi]"` | The FastAPI / Starlette middleware.                                |
-| `all`     | `pip install "shieldprompt[all]"`     | Everything.                                                        |
+| Extra     | What it adds                                                       |
+| --------- | ------------------------------------------------------------------ |
+| `ner`     | HuggingFace transformer NER as a fallback/alternative to Presidio. |
+| `fastapi` | The FastAPI / Starlette middleware.                                |
+| `all`     | Everything.                                                        |
 
-The core install already includes Presidio + spaCy, so name/organization/
-location detection works out of the box.
+```bash
+pip install --upgrade "shieldprompt[fastapi] @ git+https://github.com/modelpath-dev/ShieldPrompt"
+```
+
+The core install includes Presidio and spaCy but not the `en_core_web_sm` model.
+Without the model, name, company and place detection stops with an error.
 
 ---
 
@@ -188,9 +191,9 @@ every redaction.
 ## 4. Python library
 
 ```python
-from shieldprompt import Shield
+from shieldprompt import Shield, Vault
 
-shield = Shield()
+shield = Shield(vault=Vault())
 
 masked = shield.mask("Email alice@example.com or call +1-415-555-1234")
 # → "Email [EMAIL_ADDRESS_1] or call [PHONE_NUMBER_1]"
@@ -198,6 +201,11 @@ masked = shield.mask("Email alice@example.com or call +1-415-555-1234")
 original = shield.unmask(masked)
 # → "Email alice@example.com or call +1-415-555-1234"
 ```
+
+On a server, do this for every user or request. A plain `Shield()` reuses the
+vault of the current context. Later calls on the same thread, and async tasks
+started from it, can share that vault, so one user's values could be restored for
+another.
 
 Pick specific entity types:
 
@@ -236,7 +244,7 @@ automatically.
 ## 5. FastAPI middleware
 
 ```bash
-pip install "shieldprompt[fastapi]"
+pip install --upgrade "shieldprompt[fastapi] @ git+https://github.com/modelpath-dev/ShieldPrompt"
 ```
 
 ```python
@@ -264,26 +272,33 @@ Each request gets its own vault, so data never leaks across users.
 
 ## 6. What ShieldPrompt detects
 
-**Regex-based (fast, deterministic, always on):**
+**Masked by default, found by pattern:**
 
 - `EMAIL_ADDRESS`
 - `PHONE_NUMBER`
 - `CREDIT_CARD` (Luhn-validated)
 - `SSN`
+- `PAN` (Indian income tax number)
+- `AADHAAR` (check digit validated)
+- `UK_NI_NUMBER`
 - `IP_ADDRESS`
-- `IBAN`
-- `URL`
 - `AWS_KEY`
-- `API_KEY` (OpenAI, GitHub tokens)
-- `DATE_OF_BIRTH` (common numeric date forms; not contextual birth-date inference)
-- `MONEY` (common currency-symbol/code numeric amounts)
+- `API_KEY` (OpenAI, GitHub, Stripe, Slack, Google, Hugging Face)
 
-**NER-based (Presidio + spaCy, contextual):**
+**Masked by default, found from context (Presidio + spaCy):**
 
 - `PERSON`
 - `ORGANIZATION`
 - `LOCATION`
+
+**Only when you ask**, with `entities=`, `--entities` or the middleware's
+`sensitivity="high"`:
+
+- `IBAN`
+- `URL`
 - `DATE`
+- `DATE_OF_BIRTH` (common numeric date forms; not contextual birth-date inference)
+- `MONEY` (common currency-symbol/code numeric amounts)
 
 ---
 
@@ -296,8 +311,9 @@ redaction. Never commit it to git, never send it to the LLM, clean it up
 when you're done.
 
 **Q: Do placeholder numbers stay consistent across runs?**
-No. Each `Shield` instance starts counting from 1. Always unmask with the
-vault produced by the same masking run — don't stitch vaults from
+No. Every new vault starts counting from 1, and plain `Shield()` objects in the
+same context share a vault unless you pass `vault=Vault()`. Always unmask with
+the vault produced by the same masking run — don't stitch vaults from
 different processes together.
 
 **Q: Will the LLM get confused by placeholders?**
