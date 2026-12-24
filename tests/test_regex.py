@@ -26,7 +26,7 @@ def test_email_with_a_long_name():
 
 
 def test_email_search_stays_fast_on_long_dotted_text():
-    # Starting again at every dot made this take more than half a minute.
+    # Without the limit this takes 10 to 25 seconds, depending on the Python version.
     detector = RegexDetector(entities={EntityType.EMAIL_ADDRESS})
     start = time.perf_counter()
     assert detector.detect("a." * 50_000) == []
