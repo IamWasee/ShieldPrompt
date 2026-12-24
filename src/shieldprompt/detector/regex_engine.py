@@ -308,6 +308,15 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
         ),
         None,
     ),
+    (
+        # The `user:password` or `:password` part of a URL. The host and the path stay readable.
+        EntityType.URL_CREDENTIALS,
+        re.compile(
+            # Up to the last @ before the path, because people forget to escape one in a password.
+            r"(?<=[A-Za-z0-9]://)[^\s/?#:@\"'<>\[]*:[^\s/?#\"'<>]+(?=@)"
+        ),
+        None,
+    ),
     # Conservatively cover common numeric birth dates even without a label.
     (
         EntityType.DATE_OF_BIRTH,
@@ -320,6 +329,21 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
         None,
     ),
 ]
+
+
+def _drop_emails_in_credentials(detections: list[Detection]) -> list[Detection]:
+    """`pass@db.example.com` in a URL looks like an email address and would hide the host."""
+    covered = {
+        index
+        for det in detections
+        if det.entity_type == EntityType.URL_CREDENTIALS
+        for index in range(det.start, det.end)
+    }
+    return [
+        det
+        for det in detections
+        if det.entity_type != EntityType.EMAIL_ADDRESS or det.start not in covered
+    ]
 
 
 class RegexDetector:
@@ -354,7 +378,7 @@ class RegexDetector:
                     )
                 )
 
-        return detections
+        return _drop_emails_in_credentials(detections)
 
 
 

@@ -21,6 +21,7 @@ class EntityType(str, Enum):
     API_KEY = "API_KEY"
     JWT = "JWT"
     PRIVATE_KEY = "PRIVATE_KEY"
+    URL_CREDENTIALS = "URL_CREDENTIALS"
 
     # NER-detected (contextual)
     PERSON = "PERSON"
@@ -48,6 +49,7 @@ REGEX_ENTITIES = {
     EntityType.API_KEY,
     EntityType.JWT,
     EntityType.PRIVATE_KEY,
+    EntityType.URL_CREDENTIALS,
 }
 
 NER_ENTITIES = {
@@ -73,6 +75,7 @@ DEFAULT_ENTITIES = {
     EntityType.API_KEY,
     EntityType.JWT,
     EntityType.PRIVATE_KEY,
+    EntityType.URL_CREDENTIALS,
     EntityType.PERSON,
     EntityType.ORGANIZATION,
     EntityType.LOCATION,

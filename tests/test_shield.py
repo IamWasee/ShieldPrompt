@@ -97,6 +97,17 @@ def test_names_with_the_real_model():
     assert shield.unmask(masked) == text
 
 
+@pytest.mark.parametrize("host", ["localhost:5432", "db.example.com:5432"])
+def test_database_password_is_masked_and_the_host_stays(host):
+    shield = _shield(use_ner=False)
+    text = f"could not connect to postgres://app:s3cretPass@{host}/app, ask ann@example.com"
+    masked = shield.mask(text)
+    assert masked == (
+        f"could not connect to postgres://[URL_CREDENTIALS_1]@{host}/app, ask [EMAIL_ADDRESS_1]"
+    )
+    assert shield.unmask(masked) == text
+
+
 def test_jwt_is_masked_by_default():
     shield = _shield(use_ner=False)
     text = "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEifQ.c2ln"
