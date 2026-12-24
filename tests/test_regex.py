@@ -2,6 +2,8 @@
 
 import base64
 import json
+import time
+
 import pytest
 
 from shieldprompt.detector.regex_engine import RegexDetector
@@ -15,6 +17,20 @@ def test_email_detection():
     assert len(dets) == 1
     assert dets[0].entity_type == EntityType.EMAIL_ADDRESS
     assert dets[0].value == "john.doe@company.com"
+
+
+def test_email_with_a_long_name():
+    detector = RegexDetector(entities={EntityType.EMAIL_ADDRESS})
+    email = "a" * 200 + "@example.com"
+    assert [d.value for d in detector.detect(f"to {email} now")] == [email]
+
+
+def test_email_search_stays_fast_on_long_dotted_text():
+    # Without the limit this takes 10 to 25 seconds, depending on the Python version.
+    detector = RegexDetector(entities={EntityType.EMAIL_ADDRESS})
+    start = time.perf_counter()
+    assert detector.detect("a." * 50_000) == []
+    assert time.perf_counter() - start < 5
 
 
 def test_phone_detection():
