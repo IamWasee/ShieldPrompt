@@ -3,71 +3,104 @@
 [![tests](https://github.com/modelpath-dev/ShieldPrompt/actions/workflows/tests.yml/badge.svg)](https://github.com/modelpath-dev/ShieldPrompt/actions/workflows/tests.yml)
 [![pypi](https://img.shields.io/pypi/v/shieldprompt)](https://pypi.org/project/shieldprompt/)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![good first issues](https://img.shields.io/github/issues/modelpath-dev/ShieldPrompt/good%20first%20issue?label=good%20first%20issues&color=7057ff)](https://github.com/modelpath-dev/ShieldPrompt/labels/good%20first%20issue)
 
-**Stop leaking personal data to LLMs.**
+**Mask personal data before a prompt reaches an LLM, then put the real values
+back in the reply.**
 
-<p align="center">
-  <a href="https://pypi.org/project/shieldprompt/">
-    <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=26&duration=2500&pause=800&color=36BCF7&center=true&vCenter=true&width=520&height=60&lines=%24+pip+install+shieldprompt" alt="pip install shieldprompt" />
-  </a>
-</p>
-
-ShieldPrompt sits between your app and any Large Language Model (ChatGPT,
-Claude, Gemini, a local model — doesn't matter which). Before your text
-leaves the machine, it swaps real emails, phone numbers, names, credit
-cards, and other sensitive values for reversible placeholders. When the
-model's answer comes back, the placeholders are swapped back so your users
-still see the real values.
-
-**Mask locally before sending data to a model. Review output: detection can miss PII.**
-
-The MCP helper does not intercept prompts before the model sees them. Keep
-originals and vaults outside model-accessible files and restore responses locally.
-Streaming middleware responses retain placeholders for local-client restoration.
-
----
-
-## How it works
-
-```
-  Your text:         "Email alice@example.com about the invoice."
-                                ↓ ShieldPrompt masks
-  Sent to the LLM:   "Email [EMAIL_ADDRESS_1] about the invoice."
-                                ↓ LLM answers
-  Model reply:       "I'll draft an email to [EMAIL_ADDRESS_1]."
-                                ↓ ShieldPrompt unmasks
-  User sees:         "I'll draft an email to alice@example.com."
+```text
+You write       Email alice@example.com about the invoice.
+The model gets  Email [EMAIL_ADDRESS_1] about the invoice.
+It replies      I'll draft an email to [EMAIL_ADDRESS_1].
+You read        I'll draft an email to alice@example.com.
 ```
 
-Under the hood:
+Detection, masking and restoring all happen on your machine, so it works with
+ChatGPT, Claude, Gemini or a local model. Use it as a Python library, a FastAPI
+middleware or a command line tool.
 
-1. **Detection** — a hybrid engine combines deterministic regex patterns
-   (emails, phones, credit cards with Luhn validation, SSNs, IPs, IBANs,
-   URLs, AWS/API keys) with Microsoft Presidio + spaCy NER for
-   contextual entities (people, organizations, locations). If Presidio
-   can't load, it falls back to a HuggingFace transformer model
-   (`pip install "shieldprompt[ner]"`).
-2. **Masking** — each detected value is stored in an in-memory vault and
-   replaced with a stable token like `[PERSON_1]` or `[EMAIL_ADDRESS_2]`.
-3. **Unmasking** — after the LLM responds, tokens are mapped back to the
-   real values using the same vault. The vault is scoped to the request
-   (or session) so data never leaks between users.
+Detection is best effort and can miss things. Check the masked text before you
+send anything sensitive.
 
-ShieldPrompt ships as:
+## Install
 
-- a **Python library** (`Shield`, `@mask_pii` decorator),
-- a **FastAPI middleware** for automatic protection of chat endpoints,
-- a **CLI** (`pii`, `retrace`, `shieldprompt`) for one-off file masking,
-- an **MCP server** for Claude Code, Cursor, and other MCP-aware tools.
+```bash
+pip install --upgrade git+https://github.com/modelpath-dev/ShieldPrompt
+python -m spacy download en_core_web_sm   # finds names, companies and places
+```
 
----
+Works on Python 3.9 to 3.14. Run both lines when you upgrade too, because the
+spaCy model has to match the spaCy version.
 
-## Getting started
+`pip install shieldprompt` still gets 0.1.5, which is older and needs pip and
+Python 3.12 or below.
 
-### Try it without an API key
+## Use it in Python
 
-This example detects email addresses locally and restores them in a synthetic
-reply. It uses no NER model, external service, or saved vault.
+```python
+from shieldprompt import Shield, Vault
+
+shield = Shield(vault=Vault())
+prompt = shield.mask("Refund Alice Johnson, alice@example.com, card 4111 1111 1111 1111")
+# Refund [PERSON_1], [EMAIL_ADDRESS_1], card [CREDIT_CARD_1]
+
+reply = ask_your_model(prompt)  # your own OpenAI, Anthropic or local call
+print(shield.unmask(reply))     # the real values are back
+```
+
+The vault holds the real values in memory. Give every user or request its own
+`Vault()`. A plain `Shield()` reuses the vault of the current context, so
+separate calls, and the async tasks they start, can end up sharing one. The
+FastAPI middleware and the `@mask_pii` decorator use a new vault for each call.
+
+The middleware sends streaming responses through with the placeholders still in
+them. Restore those in your own client.
+
+Skipping names? `Shield(use_ner=False, vault=Vault())` needs no spaCy model.
+
+## Use it from the terminal
+
+```console
+$ pii "Refund Alice Johnson, alice@example.com" --save-vault vault.json
+Refund [PERSON_1], [EMAIL_ADDRESS_1]
+Vault saved to vault.json
+
+$ retrace "I refunded [PERSON_1] and wrote to [EMAIL_ADDRESS_1]." --vault vault.json
+I refunded Alice Johnson and wrote to alice@example.com.
+```
+
+The vault file is plain text with the real values in it. Keep it and the original
+text out of git, and out of any folder or tool the model can read.
+
+## What it finds
+
+| | Masked by default | Only if you ask |
+|---|---|---|
+| Contact details | email, phone number, IP address | URL |
+| Money | card number (Luhn checked) | IBAN, amount |
+| National IDs | US SSN, Indian PAN and Aadhaar, UK National Insurance | |
+| Secrets | AWS, OpenAI, GitHub, Stripe, Slack, Google and Hugging Face keys | |
+| From context | name, company, place | |
+| Dates | | 3 March 2024, 04/12/1990 |
+
+To mask everything in the table:
+
+```python
+from shieldprompt.entities import ALL_ENTITIES
+
+shield = Shield(entities=ALL_ENTITIES, vault=Vault())
+```
+
+Names, companies, places and written-out dates come from
+[Presidio](https://github.com/microsoft/presidio) and spaCy, the rest from
+patterns. Numeric dates are labelled `DATE_OF_BIRTH` whether they are one or not.
+PAN, Aadhaar, National Insurance numbers and the Stripe, Slack, Google and
+Hugging Face keys are newer than 0.1.5.
+
+## Try it without an API key
+
+This example masks an email address and restores it in a made-up reply. It runs
+offline once installed.
 
 ```bash
 git clone https://github.com/modelpath-dev/ShieldPrompt
@@ -84,23 +117,22 @@ Example reply:  I'll send the receipt to [EMAIL_ADDRESS_1].
 Restored:       I'll send the receipt to alice@example.com.
 ```
 
-The [complete example](examples/roundtrip.py) uses a separate in-memory vault
-and only the email detector. Installation downloads Python dependencies; the
-demo itself runs offline. It is not a test of name detection or a guarantee
-that arbitrary text is free of sensitive data.
-
-See **[SETUP.md](SETUP.md)** for installation, Claude Code integration, CLI
-usage, the Python API, and troubleshooting.
+[SETUP.md](SETUP.md) covers the FastAPI middleware, every command line option,
+the MCP server for Claude Code, and troubleshooting. The MCP server can't hide a
+prompt from the model that calls it, so use it with made-up data only.
 
 ## Contributing
 
-See **[CONTRIBUTING.md](CONTRIBUTING.md)**. All changes land through pull
-requests into `stage`, reviewed by the project owner. The
+Bug reports and pull requests are welcome, first ones included.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the setup and the
 [good first issues](https://github.com/modelpath-dev/ShieldPrompt/labels/good%20first%20issue)
-are a good place to start. Data it missed, or an integration you'd like, goes in
+say which file to change and what to test. Is there something it missed, or an
+ID from your country it should know? Tell us in
 [Discussions](https://github.com/modelpath-dev/ShieldPrompt/discussions).
+
+From the same author: [Distill](https://github.com/modelpath-dev/Distill) trains
+a small local model on the tasks you keep sending to Claude Code and Codex.
 
 ## License
 
 MIT
-
