@@ -98,8 +98,7 @@ shield = Shield(entities=ALL_ENTITIES, vault=Vault())
 Names, companies, places and written-out dates come from
 [Presidio](https://github.com/microsoft/presidio) and spaCy, the rest from
 patterns. Numeric dates are labelled `DATE_OF_BIRTH` whether they are one or not.
-PAN, Aadhaar, National Insurance numbers and the Stripe, Slack, Google and
-Hugging Face keys are newer than 0.1.5.
+The version on PyPI (0.1.5) is older and finds only some of these.
 
 ## Try it without an API key
 

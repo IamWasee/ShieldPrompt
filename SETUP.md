@@ -276,13 +276,13 @@ Each request gets its own vault, so data never leaks across users.
 **Masked by default, found by pattern:**
 
 - `EMAIL_ADDRESS`
-- `PHONE_NUMBER`
+- `PHONE_NUMBER` (US and Canada, other countries with a leading `+`)
 - `CREDIT_CARD` (Luhn-validated)
 - `SSN`
 - `PAN` (Indian income tax number)
 - `AADHAAR` (check digit validated)
 - `UK_NI_NUMBER`
-- `IP_ADDRESS`
+- `IP_ADDRESS` (IPv4 and IPv6)
 - `AWS_KEY`
 - `API_KEY` (OpenAI, GitHub, Stripe, Slack, Google, Hugging Face)
 - `JWT` (JSON Web Tokens)
