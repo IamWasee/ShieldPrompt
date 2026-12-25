@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 
 import pytest
@@ -252,3 +253,17 @@ def test_inspect_keeps_separate_finds(monkeypatch, capsys):
     _run_cli(monkeypatch, "inspect", text, "--no-ner", "--json")
     findings = json.loads(capsys.readouterr().out)
     assert [(f["start"], f["end"]) for f in findings] == [(5, 22), (27, 42)]
+
+
+def test_inspect_explicit_empty_text_ignores_piped_input(monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", io.StringIO("fiction@example.test"))
+    _run_cli(monkeypatch, "inspect", "--no-ner", "--json", "")
+    assert json.loads(capsys.readouterr().out) == []
+
+
+def test_inspect_omitted_text_reads_piped_input(monkeypatch, capsys):
+    monkeypatch.setattr("sys.stdin", io.StringIO("fiction@example.test"))
+    _run_cli(monkeypatch, "inspect", "--no-ner", "--json")
+    assert json.loads(capsys.readouterr().out) == [
+        {"entity_type": "EMAIL_ADDRESS", "start": 0, "end": 20, "score": 1.0}
+    ]

@@ -208,7 +208,7 @@ def _get_text(args) -> str:
     """Get input text from args, file, or stdin."""
     if args.file:
         return Path(args.file).read_text()
-    if args.text:
+    if args.text is not None:
         return args.text
     if not sys.stdin.isatty():
         return sys.stdin.read()
