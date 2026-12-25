@@ -320,6 +320,33 @@ def test_hugging_face_token_detection():
     assert dets[0].value == key
 
 
+def test_webhook_url_detection():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    slack = "https://hooks.slack" + ".com"
+    discord = "https://discord" + ".com/api"
+    for url in (
+        slack + "/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
+        slack + "/workflows/T00000000/A00000000/123456789/XXXXXXXXXXXXXXXXXXXXXXXX",
+        slack + "/triggers/T00000000/1234567890/abcdef0123456789",
+        discord + "/webhooks/1234567890/aB3-dE5_fG7hJ9kL1m",
+        discord + "/v10/webhooks/1234567890/aB3-dE5_fG7hJ9kL1m",
+        "https://canary.discordapp" + ".com/api/webhooks/1234567890/aB3-dE5_fG7hJ9kL1m",
+    ):
+        for text in (f"Post to {url}.", f'curl "{url}?wait=true"'):
+            assert [d.value for d in detector.detect(text)] == [url]
+
+
+def test_ordinary_slack_and_discord_links_stay():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    for url in (
+        "https://slack.com/help",
+        "https://api.slack.com/messaging/webhooks",
+        "https://discord.com/channels/1/2",
+        "https://discord.com/developers/docs/resources/webhook",
+    ):
+        assert detector.detect(url) == []
+
+
 def test_short_key_lookalikes_not_detected():
     detector = RegexDetector(entities={EntityType.API_KEY})
     text = "sk_live_short xoxb-short xapp-short AIzaTooShort hf_short"
