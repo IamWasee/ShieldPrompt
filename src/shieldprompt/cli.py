@@ -269,11 +269,12 @@ def _cmd_unmask(args) -> None:
 def _cmd_inspect(args) -> None:
     text = _get_text(args)
     from .detector.hybrid import HybridDetector
+    from .detector.regex_engine import merge_overlaps
     from .entities import REGEX_ENTITIES
 
     entities = REGEX_ENTITIES if args.no_ner else None
     detector = HybridDetector(entities=entities, spacy_model=args.spacy_model)
-    detections = detector.detect(text)
+    detections = merge_overlaps(text, detector.detect(text))
     if args.json:
         print(json.dumps(
             [
@@ -287,7 +288,9 @@ def _cmd_inspect(args) -> None:
         print("No PII detected.")
         return
     for d in detections:
-        print(f"  {d.entity_type:20s}  {d.value!r:30s}  (pos {d.start}-{d.end}, score={d.score:.2f})")
+        # Python 3.11+ formats the enum member as "EntityType.X".
+        entity_type = getattr(d.entity_type, "value", d.entity_type)
+        print(f"  {entity_type:20s}  {d.value!r:30s}  (pos {d.start}-{d.end}, score={d.score:.2f})")
 
 
 def _cmd_map(args) -> None:
