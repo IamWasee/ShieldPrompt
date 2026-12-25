@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .detector.presidio_engine import MissingModelError
 from .entities import EntityType
 from .shield import Shield
 from .vault import Vault
@@ -195,6 +196,9 @@ def main(argv: list[str] | None = None, prog: str = "shieldprompt") -> None:
             _cmd_inspect(args)
         elif command == "map":
             _cmd_map(args)
+    except MissingModelError as exc:
+        print(exc, file=sys.stderr)
+        sys.exit(1)
     except (OSError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
