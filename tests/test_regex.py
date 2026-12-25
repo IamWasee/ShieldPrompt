@@ -358,6 +358,33 @@ def test_hugging_face_token_detection():
     assert dets[0].value == key
 
 
+def test_webhook_url_detection():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    slack = "https://hooks.slack" + ".com"
+    discord = "https://discord" + ".com/api"
+    for url in (
+        slack + "/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
+        slack + "/workflows/T00000000/A00000000/123456789/XXXXXXXXXXXXXXXXXXXXXXXX",
+        slack + "/triggers/T00000000/1234567890/abcdef0123456789",
+        discord + "/webhooks/1234567890/aB3-dE5_fG7hJ9kL1m",
+        discord + "/v10/webhooks/1234567890/aB3-dE5_fG7hJ9kL1m",
+        "https://canary.discordapp" + ".com/api/webhooks/1234567890/aB3-dE5_fG7hJ9kL1m",
+    ):
+        for text in (f"Post to {url}.", f'curl "{url}?wait=true"'):
+            assert [d.value for d in detector.detect(text)] == [url]
+
+
+def test_ordinary_slack_and_discord_links_stay():
+    detector = RegexDetector(entities={EntityType.API_KEY})
+    for url in (
+        "https://slack.com/help",
+        "https://api.slack.com/messaging/webhooks",
+        "https://discord.com/channels/1/2",
+        "https://discord.com/developers/docs/resources/webhook",
+    ):
+        assert detector.detect(url) == []
+
+
 def test_short_key_lookalikes_not_detected():
     detector = RegexDetector(entities={EntityType.API_KEY})
     text = "sk_live_short xoxb-short xapp-short AIzaTooShort hf_short"
@@ -426,6 +453,32 @@ def test_aadhaar_invalid_check_digit():
     # Same digits with the check digit changed: not a valid Aadhaar.
     assert len(detector.detect("Number: 2345 6789 0123")) == 0
     assert len(detector.detect("Number: 234567890123")) == 0
+
+
+def test_gstin_detection():
+    detector = RegexDetector(entities={EntityType.GSTIN})
+    # Made-up GSTIN with a valid check character.
+    dets = detector.detect("GSTIN: 27AAPFU0939F1ZV")
+    assert len(dets) == 1
+    assert dets[0].entity_type == EntityType.GSTIN
+    assert dets[0].value == "27AAPFU0939F1ZV"
+
+
+def test_gstin_invalid_check_character():
+    detector = RegexDetector(entities={EntityType.GSTIN})
+    assert len(detector.detect("GSTIN: 27AAPFU0939F1ZX")) == 0
+    # The character before the Z must not be 0.
+    assert len(detector.detect("GSTIN: 27AAPFU0939F0ZV")) == 0
+
+
+def test_gstin_registered_and_filterable():
+    assert EntityType.GSTIN in REGEX_ENTITIES
+    assert EntityType.GSTIN in DEFAULT_ENTITIES
+
+    text = "PAN AAPFU0939F, GSTIN 27AAPFU0939F1ZV"
+    detector = RegexDetector(entities={EntityType.PAN, EntityType.GSTIN})
+    dets = detector.detect(text)
+    assert [d.entity_type for d in dets] == [EntityType.PAN, EntityType.GSTIN]
 
 
 def test_cpf_detection():

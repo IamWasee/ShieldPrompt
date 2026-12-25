@@ -148,8 +148,43 @@ def _cpf_check(number: str) -> bool:
     return first == digits[9] and second == digits[10]
 
 
+_GSTIN_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+
+def _gstin_check(gstin: str) -> bool:
+    """Validate an Indian GSTIN using its check character."""
+    if len(gstin) != 15:
+        return False
+    total = 0
+    for index, char in enumerate(gstin[:14]):
+        value = _GSTIN_ALPHABET.find(char)
+        if value < 0:
+            return False
+        if index % 2:
+            value *= 2
+        total += value // 36 + value % 36
+    return gstin[14] == _GSTIN_ALPHABET[(36 - total % 36) % 36]
+
+
 # Patterns: (entity_type, compiled_regex, validator_func_or_None)
 _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
+    (
+        EntityType.API_KEY,
+        re.compile(
+            # Webhooks grant access to the channel. JSON logs can escape each
+            # slash more than once when a payload is nested inside a string.
+            (
+                r"https?://(?:"
+                r"hooks\.slack(?:-gov)?\.com(?::443|:80)?/(?:services|workflows|triggers)"
+                r"(?:/[A-Za-z0-9_-]+){3,4}"
+                r"|(?:(?:ptb|canary)\.)?(?:discord|discordapp)\.com(?::443|:80)?"
+                r"/api/(?:v\d+/)?webhooks/\d+/[A-Za-z0-9_-]+"
+                r")"
+            ).replace("/", r"\\*/"),
+            re.IGNORECASE,
+        ),
+        None,
+    ),
     (
         EntityType.EMAIL_ADDRESS,
         re.compile(
@@ -213,6 +248,13 @@ _PATTERNS: list[tuple[str, re.Pattern, Optional[callable]]] = [
             r"\b[2-9]\d{3}[\s\-]?\d{4}[\s\-]?\d{4}\b"
         ),
         _verhoeff_check,
+    ),
+    (
+        EntityType.GSTIN,
+        re.compile(
+            r"\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b"
+        ),
+        _gstin_check,
     ),
     (
         EntityType.CPF,

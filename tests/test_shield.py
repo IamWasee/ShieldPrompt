@@ -108,6 +108,22 @@ def test_database_password_is_masked_and_the_host_stays(host):
     assert shield.unmask(masked) == text
 
 
+@pytest.mark.parametrize("slash", ["/", r"\/", r"\\/"])
+@pytest.mark.parametrize("url", [
+    "https://hooks.slack" + ".com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
+    "https://hooks.slack-gov" + ".com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
+    "https://hooks.slack" + ".com:443/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
+    "https://discord" + ".com:443/api/webhooks/123456789012345678/aB3-dE5_fG7hJ9kL1m",
+    "https://discord" + ".com/api/webhooks/123456789012345678/aB3-dE5_fG7hJ9kL1m",
+])
+def test_webhook_roundtrip_by_default(url, slash):
+    shield = _shield(use_ner=False)
+    text = '{"webhook": "' + url.replace("/", slash) + '"}'
+    masked = shield.mask(text)
+    assert masked == '{"webhook": "[API_KEY_1]"}'
+    assert shield.unmask(masked) == text
+
+
 def test_jwt_is_masked_by_default():
     shield = _shield(use_ner=False)
     text = "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEifQ.c2ln"
@@ -190,3 +206,22 @@ def test_cli_spacy_model_reaches_inspect(monkeypatch, capsys):
     monkeypatch.setattr(hybrid, "HybridDetector", FakeDetector)
     cli.main(["inspect", "hello", "--spacy-model", "en_core_web_md"])
     assert seen["spacy_model"] == "en_core_web_md"
+
+
+def test_placeholders_are_numbered_in_reading_order():
+    shield = _shield(entities={EntityType.EMAIL_ADDRESS}, use_ner=False)
+    text = "ann@example.com wrote to bob@example.com, then ann@example.com wrote to cy@example.com"
+    masked = shield.mask(text)
+    assert masked == (
+        "[EMAIL_ADDRESS_1] wrote to [EMAIL_ADDRESS_2], "
+        "then [EMAIL_ADDRESS_1] wrote to [EMAIL_ADDRESS_3]"
+    )
+    assert shield.unmask(masked) == text
+
+
+def test_mask_keeps_the_text_around_the_first_and_last_find():
+    shield = _shield(entities={EntityType.EMAIL_ADDRESS}, use_ner=False)
+    for text in ("a@example.com", "a@example.com b@example.com", "to a@example.com\n"):
+        masked = shield.mask(text)
+        assert "@" not in masked
+        assert shield.unmask(masked) == text

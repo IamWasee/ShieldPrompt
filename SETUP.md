@@ -281,11 +281,12 @@ Each request gets its own vault, so data never leaks across users.
 - `SSN`
 - `PAN` (Indian income tax number)
 - `AADHAAR` (check digit validated)
+- `GSTIN` (Indian tax ID, check character validated)
 - `CPF` (Brazilian tax number, written form, check digits validated)
 - `UK_NI_NUMBER`
 - `IP_ADDRESS` (IPv4 and IPv6)
 - `AWS_KEY`
-- `API_KEY` (OpenAI, GitHub, Stripe, Slack, Google, Hugging Face)
+- `API_KEY` (OpenAI, GitHub, Stripe, Slack, Google, Hugging Face, Slack and Discord webhook URLs)
 - `JWT` (JSON Web Tokens)
 - `PRIVATE_KEY` (PEM blocks, from the BEGIN line to the END line)
 - `URL_CREDENTIALS` (`user:password` in a URL such as `postgres://user:password@host/db`; the host stays)
