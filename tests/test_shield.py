@@ -108,6 +108,25 @@ def test_database_password_is_masked_and_the_host_stays(host):
     assert shield.unmask(masked) == text
 
 
+@pytest.mark.parametrize("text, expected", [
+    ("postgres://app:abc'def@db/app", "postgres://[URL_CREDENTIALS_1]@db/app"),
+    ("demo+://app:secret@db/x", "demo+://[URL_CREDENTIALS_1]@db/x"),
+    (
+        "postgres://app:secret@db,ann@example.com",
+        "postgres://[URL_CREDENTIALS_1]@db,[EMAIL_ADDRESS_1]",
+    ),
+    (
+        "postgres://app:secret@db.example.com,ann@example.com",
+        "postgres://[URL_CREDENTIALS_1]@db.example.com,[EMAIL_ADDRESS_1]",
+    ),
+])
+def test_url_credentials_roundtrip(text, expected):
+    shield = _shield(use_ner=False)
+    masked = shield.mask(text)
+    assert masked == expected
+    assert shield.unmask(masked) == text
+
+
 @pytest.mark.parametrize("slash", ["/", r"\/", r"\\/"])
 @pytest.mark.parametrize("url", [
     "https://hooks.slack" + ".com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
